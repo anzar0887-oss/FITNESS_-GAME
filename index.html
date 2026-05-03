@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fitness Game Tracker</title>
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Fitness%20Game%20Tracker%22%2C%22short_name%22%3A%22FitGame%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f1115%22%2C%22theme_color%22%3A%22%2300ffcc%22%7D">
+    <meta name="theme-color" content="#00ffcc">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root {
+            /* Dark Futuristic Theme */
+            --bg: #0b0c10;
+            --surface: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-muted: #8892b0;
+            --accent-main: #00ffcc;
+            --accent-alt: #3366ff;
+            --gradient: linear-gradient(135deg, var(--accent-main), var(--accent-alt));
+            --shadow-glow: 0 0 15px rgba(0, 255, 204, 0.3);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        body.neon-theme {
+            --bg: #050510;
+            --surface: rgba(0, 255, 200, 0.08);
+            --border: rgba(0, 255, 200, 0.3);
+            --accent-main: #ff0055;
+            --accent-alt: #aa00ff;
+            --shadow-glow: 0 0 20px rgba(255, 0, 85, 0.5);
+            --text-muted: #ffb3c6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+            transition: background-color 0.4s ease;
+            min-height: 100vh;
+        }
+
+        #app {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 50px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--glass-shadow);
+            transition: all 0.3s ease;
+        }
+
+        .header-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: sticky;
+            top: 10px;
+            z-index: 10;
+        }
+
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .xp-text {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Progress Bar */
+        .xp-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: var(--gradient);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .streak-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 5px;
+        }
+
+        .streak-count {
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Buttons */
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-gradient {
+            background: var(--gradient);
+            color: #0b0c10;
+            border: none;
+            box-shadow: var(--shadow-glow);
+            font-weight: 800;
+        }
+
+        .btn-gradient:active {
+            filter: brightness(1.2);
+            transform: scale(0.92);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* Section Titles */
+        .section-title {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* PR Trackers */
+        .pr-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .pr-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .pr-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+        
+        .pr-value {
+            color: var(--accent-main);
+            font-weight: bold;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-main);
+        }
+
+        /* Achievements */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            gap: 15px;
+        }
+
+        .badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            opacity: 0.3;
+            filter: grayscale(100%);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .badge.unlocked {
+            opacity: 1;
+            filter: grayscale(0%);
+            transform: translateY(-3px);
+        }
+
+        .badge-icon {
+            font-size: 2rem;
+            background: rgba(0,0,0,0.3);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+        }
+
+        .badge.unlocked .badge-icon {
+            border-color: var(--accent-main);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .badge-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        
+        .badge.unlocked .badge-title {
+            color: var(--text);
+        }
+
+        /* Floating Animation */
+        .floating-text {
+            position: fixed;
+            color: var(--accent-main);
+            font-weight: 900;
+            font-size: 1.5rem;
+            pointer-events: none;
+            z-index: 9999;
+            text-shadow: 0 0 10px var(--accent-main), 0 2px 4px rgba(0,0,0,0.8);
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+            50% { transform: translate(-50%, -40px) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -80px) scale(1); opacity: 0; }
+        }
+
+        /* Toast / Notifications */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--accent-main);
+            padding: 15px 25px;
+            border-radius: 30px;
+            color: var(--text);
+            font-weight: bold;
+            box-shadow: var(--shadow-glow);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Boss Animation overlay */
+        #boss-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #boss-overlay.active {
+            opacity: 1;
+        }
+        .boss-text {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #ff0055;
+            text-transform: uppercase;
+            text-shadow: 0 0 30px #ff0055;
+            transform: scale(0.5);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #boss-overlay.active .boss-text {
+            transform: scale(1);
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="boss-overlay">
+        <div class="boss-text">BOSS DEFEATED!</div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="app">
+        <div class="glass header-panel">
+            <div class="level-header">
+                <div class="level-title" id="ui-tier">Starter</div>
+                <div class="xp-text"><span id="ui-xp">0</span> XP</div>
+            </div>
+            <div class="xp-bar-bg">
+                <div class="xp-bar-fill" id="ui-xp-bar"></div>
+            </div>
+            <div class="streak-container">
+                <div class="streak-count">🔥 <span id="ui-streak">0</span> Day Streak</div>
+                <button class="btn btn-gradient" style="padding: 8px 15px;" onclick="incrementStreak(event)">Check-in</button>
+            </div>
+        </div>
+
+        <div class="glass">
+            <div class="section-title">⚡ Quick Log</div>
+            <div class="grid-2">
+                <button class="btn" onclick="addXP(10, event)">🏋️ Workout (+10)</button>
+                <button class="btn" onclick="addXP(5, event)">🥗 Healthy Meal (+5)</button>
+                <button class="btn" onclick="addXP(5, event)">⬆️ Pull-up (+5)</button>
+                <button class="btn" onclick="addXP(5, event)">⬇️ Push-up (+5)</button>
+            </div>
+        </div>
+
+        <div class="glass">
+            <div class="section-title">📊 Personal Records (+20 XP)</div>
+            
+            <div class="pr-item">
+                <div class="pr-header">
+                    <span>Pull-ups</span>
+                    <span class="pr-value" id="pr-val-pullups">0</span>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="input-pullups" placeholder="Reps">
+                    <button class="btn" onclick="submitPR('pullups', event)">Save</button>
+                </div>
+            </div>
+
+            <div class="pr-item">
+                <div class="pr-header">
+                    <span>Push-ups</span>
+                    <span class="pr-value" id="pr-val-pushups">0</span>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="input-pushups" placeholder="Reps">
+                    <button class="btn" onclick="submitPR('pushups', event)">Save</button>
+                </div>
+            </div>
+
+            <div class="pr-item">
+                <div class="pr-header">
+                    <span>Dead Hang (s)</span>
+                    <span class="pr-value" id="pr-val-deadhang">0s</span>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="input-deadhang" placeholder="Seconds">
+                    <button class="btn" onclick="submitPR('deadhang', event)">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass">
+            <div class="section-title">👾 Boss Battle</div>
+            <div class="pr-item">
+                <div class="pr-header">
+                    <span>Last Boss Score</span>
+                    <span class="pr-value" id="ui-boss-score">0</span>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="input-boss" placeholder="Enter Score (Optional)">
+                    <button class="btn btn-gradient" onclick="submitBoss(event)">⚔️ Defeat Boss (+30)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass">
+            <div class="section-title">🏆 Achievements</div>
+            <div class="achievements-grid">
+                <div class="badge" id="ach-firstPullup">
+                    <div class="badge-icon">🧗</div>
+                    <div class="badge-title">First Pull-up</div>
+                </div>
+                <div class="badge" id="ach-fivePullups">
+                    <div class="badge-icon">🦍</div>
+                    <div class="badge-title">5 Pull-ups</div>
+                </div>
+                <div class="badge" id="ach-tenPushups">
+                    <div class="badge-icon">💪</div>
+                    <div class="badge-title">10 Push-ups</div>
+                </div>
+                <div class="badge" id="ach-sevenDayStreak">
+                    <div class="badge-icon">🔥</div>
+                    <div class="badge-title">7-Day Streak</div>
+                </div>
+                <div class="badge" id="ach-firstBoss">
+                    <div class="badge-icon">👑</div>
+                    <div class="badge-title">First Boss</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+            <button class="btn" onclick="toggleTheme()">🎨 Toggle Theme</button>
+            <button class="btn" style="color: #ff4444; border-color: #ff4444;" onclick="resetData()">⚠️ Reset Data</button>
+        </div>
+    </div>
+
+    <script>
+        // Default State
+        const defaultState = {
+            xp: 0,
+            streak: 0,
+            lastStreakDate: null,
+            prs: { pullups: 0, pushups: 0, deadhang: 0 },
+            bossScore: 0,
+            achievements: {
+                firstPullup: false,
+                fivePullups: false,
+                tenPushups: false,
+                sevenDayStreak: false,
+                firstBoss: false
+            },
+            theme: 'dark'
+        };
+
+        // Load State
+        let state = JSON.parse(localStorage.getItem('fitGameState')) || defaultState;
+
+        // Initialize Audio context (optional/simple sound)
+        const playSound = (freq, type, duration) => {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch(e) { console.log("Audio not supported"); }
+        };
+
+        // Haptic Feedback
+        const haptic = (pattern = 50) => {
+            if (navigator.vibrate) navigator.vibrate(pattern);
+        };
+
+        // Save & Render
+        const saveAndRender = () => {
+            localStorage.setItem('fitGameState', JSON.stringify(state));
+            render();
+        };
+
+        // Floating Text Animation
+        const showFloatingText = (text, x, y) => {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.innerText = text;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        };
+
+        // Toast Notification
+        const showToast = (message) => {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            playSound(600, 'sine', 0.5);
+            haptic([50, 100, 50]);
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        };
+
+        // Level Logic
+        const getLevelData = (xp) => {
+            if (xp <= 100) return { title: 'Starter', min: 0, max: 100 };
+            if (xp <= 250) return { title: 'Builder', min: 101, max: 250 };
+            if (xp <= 450) return { title: 'Strong', min: 251, max: 450 };
+            return { title: 'Beast', min: 451, max: xp }; // Max tier
+        };
+
+        // Core Actions
+        const addXP = (amount, event) => {
+            state.xp += amount;
+            if (event) {
+                showFloatingText(`+${amount} XP`, event.clientX, event.clientY);
+                haptic();
+                playSound(400 + (Math.random()*200), 'square', 0.1);
+            }
+            saveAndRender();
+        };
+
+        const incrementStreak = (event) => {
+            const today = new Date().toDateString();
+            if (state.lastStreakDate === today) {
+                showFloatingText("Already checked in!", event.clientX, event.clientY);
+                haptic(20);
+                return;
+            }
+            state.streak++;
+            state.lastStreakDate = today;
+            if (state.streak >= 7 && !state.achievements.sevenDayStreak) unlockAchievement('sevenDayStreak', '7-Day Streak!');
+            
+            showFloatingText("🔥 Streak +1", event.clientX, event.clientY);
+            haptic([30, 50, 30]);
+            playSound(800, 'sine', 0.2);
+            saveAndRender();
+        };
+
+        const submitPR = (type, event) => {
+            const input = document.getElementById(`input-${type}`);
+            const val = parseInt(input.value);
+            if (!val || isNaN(val)) return;
+
+            if (val > state.prs[type]) {
+                state.prs[type] = val;
+                addXP(20, event);
+                showToast(`🎉 New ${type.toUpperCase()} PR!`);
+                
+                // Check PR Achievements
+                if (type === 'pullups') {
+                    if (val >= 1 && !state.achievements.firstPullup) unlockAchievement('firstPullup', 'First Pull-up!');
+                    if (val >= 5 && !state.achievements.fivePullups) unlockAchievement('fivePullups', '5 Pull-ups!');
+                }
+                if (type === 'pushups' && val >= 10 && !state.achievements.tenPushups) {
+                    unlockAchievement('tenPushups', '10 Push-ups!');
+                }
+            } else {
+                showFloatingText("Not a PR 😅", event.clientX, event.clientY);
+                haptic(30);
+            }
+            input.value = '';
+            saveAndRender();
+        };
+
+        const submitBoss = (event) => {
+            const input = document.getElementById('input-boss');
+            const score = parseInt(input.value) || 0;
+            state.bossScore = score;
+            
+            // Trigger overlay
+            const overlay = document.getElementById('boss-overlay');
+            overlay.classList.add('active');
+            haptic([100, 50, 100, 50, 200]);
+            playSound(200, 'sawtooth', 1);
+            
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                addXP(30, event);
+                if (!state.achievements.firstBoss) unlockAchievement('firstBoss', 'First Boss Defeated!');
+                input.value = '';
+                saveAndRender();
+            }, 1500);
+        };
+
+        const unlockAchievement = (key, title) => {
+            state.achievements[key] = true;
+            setTimeout(() => showToast(`🏆 Achievement Unlocked: ${title}`), 1000);
+        };
+
+        // Theme Toggle
+        const toggleTheme = () => {
+            state.theme = state.theme === 'dark' ? 'neon' : 'dark';
+            haptic();
+            saveAndRender();
+        };
+
+        // Reset Data
+        const resetData = () => {
+            if (confirm("Are you sure you want to reset all progress? This cannot be undone.")) {
+                state = JSON.parse(JSON.stringify(defaultState)); // deep copy default
+                localStorage.removeItem('fitGameState');
+                saveAndRender();
+                haptic([100, 100, 100]);
+            }
+        };
+
+        // Render UI
+        const render = () => {
+            // Apply Theme
+            if (state.theme === 'neon') document.body.classList.add('neon-theme');
+            else document.body.classList.remove('neon-theme');
+
+            // Dashboard
+            const levelData = getLevelData(state.xp);
+            document.getElementById('ui-tier').innerText = levelData.title;
+            
+            // Animate XP Count
+            document.getElementById('ui-xp').innerText = state.xp;
+
+            // XP Bar
+            let progress = 100;
+            if (levelData.title !== 'Beast') {
+                progress = ((state.xp - levelData.min) / (levelData.max - levelData.min + 1)) * 100;
+            }
+            document.getElementById('ui-xp-bar').style.width = `${Math.min(progress, 100)}%`;
+
+            // Streak
+            document.getElementById('ui-streak').innerText = state.streak;
+
+            // PRs
+            document.getElementById('pr-val-pullups').innerText = state.prs.pullups;
+            document.getElementById('pr-val-pushups').innerText = state.prs.pushups;
+            document.getElementById('pr-val-deadhang').innerText = state.prs.deadhang + 's';
+
+            // Boss
+            document.getElementById('ui-boss-score').innerText = state.bossScore;
+
+            // Achievements
+            Object.keys(state.achievements).forEach(key => {
+                const el = document.getElementById(`ach-${key}`);
+                if (state.achievements[key]) {
+                    el.classList.add('unlocked');
+                } else {
+                    el.classList.remove('unlocked');
+                }
+            });
+        };
+
+        // Init
+        window.onload = render;
+
+    </script>
+</body>
+</html>
